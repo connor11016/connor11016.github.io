@@ -1,2 +1,2 @@
-# fluffy-waffle
+# CreativeAI
 BYOP Temp controller
