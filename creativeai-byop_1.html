@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CreativeAI — Bring Your Own Pollen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --hive:      #1c1509;
+    --hive-2:    #241a0c;
+    --wax:       #2e2210;
+    --pollen:    #e8a73c;
+    --pollen-lt: #f4c565;
+    --honey:     #c97f3a;
+    --petal:     #e2745a;
+    --leaf:      #7a9a5e;
+    --cream:     #f3ead9;
+    --cream-dim: #cdbfa4;
+    --line:      rgba(243,234,217,0.12);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(ellipse 900px 500px at 15% -10%, rgba(232,167,60,0.10), transparent 60%),
+      radial-gradient(ellipse 700px 500px at 100% 10%, rgba(122,154,94,0.08), transparent 60%),
+      var(--hive);
+    color:var(--cream);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+  }
+
+  /* honeycomb texture */
+  .comb-bg{
+    position:fixed; inset:0; z-index:0; pointer-events:none; opacity:0.5;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='96' viewBox='0 0 84 96'%3E%3Cg fill='none' stroke='%23f3ead9' stroke-opacity='0.035' stroke-width='1.4'%3E%3Cpath d='M42 0 L84 24 L84 72 L42 96 L0 72 L0 24 Z'/%3E%3C/g%3E%3C/svg%3E");
+    background-size:84px 96px;
+    mask-image:linear-gradient(180deg, black, rgba(0,0,0,0.4) 70%, transparent 100%);
+  }
+
+  .wrap{
+    position:relative; z-index:1;
+    max-width:760px; margin:0 auto;
+    padding:48px 20px 64px;
+  }
+
+  /* header */
+  header{margin-bottom:34px;}
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:8px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px; letter-spacing:0.12em; text-transform:uppercase;
+    color:var(--pollen-lt);
+    background:rgba(232,167,60,0.09);
+    border:1px solid rgba(232,167,60,0.25);
+    padding:5px 11px; border-radius:100px;
+    margin-bottom:18px;
+  }
+  .eyebrow svg{width:12px;height:12px;}
+
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:clamp(34px, 6vw, 50px);
+    line-height:1.04;
+    margin:0 0 12px;
+    letter-spacing:-0.01em;
+  }
+  h1 em{
+    font-style:italic; font-weight:500; color:var(--pollen);
+  }
+  .sub{
+    font-size:15.5px; line-height:1.6; color:var(--cream-dim);
+    max-width:52ch; margin:0;
+  }
+  .sub code{
+    font-family:'JetBrains Mono', monospace; font-size:0.9em;
+    background:var(--wax); padding:1px 6px; border-radius:4px; color:var(--pollen-lt);
+  }
+
+  /* pollen key (BYOP) */
+  .key-card{
+    margin-top:22px;
+    background:linear-gradient(180deg, var(--hive-2), var(--wax));
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:18px 20px;
+  }
+  .key-top{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-bottom:12px; gap:10px; flex-wrap:wrap;
+  }
+  .key-label{
+    font-family:'JetBrains Mono', monospace; font-size:11.5px;
+    text-transform:uppercase; letter-spacing:0.1em; color:var(--cream-dim);
+  }
+  .key-badge{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:'JetBrains Mono', monospace; font-size:11px;
+    padding:4px 10px; border-radius:100px;
+    background:rgba(122,154,94,0.12); border:1px solid rgba(122,154,94,0.35); color:var(--leaf);
+  }
+  .key-badge.off{
+    background:rgba(226,116,90,0.1); border-color:rgba(226,116,90,0.35); color:var(--petal);
+  }
+  .key-badge .dot{width:6px;height:6px;border-radius:50%;background:currentColor;}
+  .key-row{display:flex; gap:8px; flex-wrap:wrap;}
+  .key-row input[type=password], .key-row input[type=text]{
+    flex:1; min-width:180px;
+    background:var(--hive); color:var(--cream);
+    border:1px solid var(--line); border-radius:10px;
+    padding:10px 12px; font-family:'JetBrains Mono', monospace; font-size:13px;
+  }
+  .key-row input:focus{outline:2px solid var(--pollen); outline-offset:1px; border-color:transparent;}
+  .key-row button{
+    border:none; border-radius:10px; padding:0 16px; height:40px;
+    font-family:'Inter',sans-serif; font-weight:600; font-size:13.5px; cursor:pointer;
+    transition:transform 0.12s ease, background 0.12s ease;
+  }
+  .key-save{background:var(--pollen); color:#241a0c;}
+  .key-save:hover{background:var(--pollen-lt); transform:translateY(-1px);}
+  .key-forget{background:transparent; color:var(--cream-dim); border:1px solid var(--line) !important;}
+  .key-forget:hover{color:var(--cream); border-color:var(--cream-dim) !important;}
+  .key-hint{
+    margin-top:10px; font-size:12.5px; color:var(--cream-dim); line-height:1.5;
+  }
+  .key-hint a{color:var(--pollen-lt); text-decoration:none; border-bottom:1px solid rgba(244,197,101,0.4);}
+  .key-hint a:hover{border-color:var(--pollen-lt);}
+
+  /* pollen meter (temperature) */
+  .meter-card{
+    margin-top:28px;
+    background:linear-gradient(180deg, var(--hive-2), var(--wax));
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:18px 20px;
+  }
+  .meter-top{
+    display:flex; justify-content:space-between; align-items:baseline;
+    margin-bottom:10px; gap:12px; flex-wrap:wrap;
+  }
+  .meter-label{
+    font-family:'JetBrains Mono', monospace; font-size:11.5px;
+    text-transform:uppercase; letter-spacing:0.1em; color:var(--cream-dim);
+  }
+  .meter-value{
+    font-family:'Fraunces', serif; font-weight:600; font-size:22px; color:var(--pollen-lt);
+  }
+  .meter-value span{font-size:13px; font-weight:400; color:var(--cream-dim); font-family:'Inter',sans-serif;}
+
+  input[type=range]{
+    -webkit-appearance:none; appearance:none;
+    width:100%; height:10px; border-radius:100px;
+    background:linear-gradient(90deg, var(--leaf), var(--pollen) 45%, var(--petal));
+    outline:none; cursor:pointer; margin:6px 0 4px;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none;
+    width:20px; height:20px; border-radius:50%;
+    background:var(--cream);
+    border:3px solid var(--hive);
+    box-shadow:0 0 0 1px rgba(0,0,0,0.3), 0 2px 6px rgba(0,0,0,0.4);
+    cursor:pointer;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:20px; height:20px; border-radius:50%;
+    background:var(--cream); border:3px solid var(--hive); cursor:pointer;
+  }
+  .meter-scale{
+    display:flex; justify-content:space-between;
+    font-family:'JetBrains Mono', monospace; font-size:10.5px;
+    color:var(--cream-dim); opacity:0.7; letter-spacing:0.02em;
+  }
+  .meter-tag{
+    margin-top:10px; font-size:13px; color:var(--cream-dim); font-style:italic;
+    min-height:18px;
+  }
+
+  /* chat */
+  .hive-window{
+    margin-top:22px;
+    background:var(--hive-2);
+    border:1px solid var(--line);
+    border-radius:18px;
+    overflow:hidden;
+    display:flex; flex-direction:column;
+  }
+  .hive-header{
+    display:flex; align-items:center; gap:10px;
+    padding:14px 18px;
+    border-bottom:1px solid var(--line);
+    background:rgba(0,0,0,0.15);
+  }
+  .bee-dot{
+    width:8px; height:8px; border-radius:50%;
+    background:var(--leaf);
+    box-shadow:0 0 0 3px rgba(122,154,94,0.15);
+    flex-shrink:0;
+  }
+  .bee-dot.busy{background:var(--pollen); box-shadow:0 0 0 3px rgba(232,167,60,0.18); animation:pulse 1s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.35;}}
+  .hive-header .name{font-weight:600; font-size:14px;}
+  .hive-header .status{font-size:12px; color:var(--cream-dim); font-family:'JetBrains Mono',monospace;}
+
+  .messages{
+    padding:20px 18px;
+    min-height:340px;
+    max-height:52vh;
+    overflow-y:auto;
+    display:flex; flex-direction:column; gap:16px;
+  }
+  .messages::-webkit-scrollbar{width:8px;}
+  .messages::-webkit-scrollbar-thumb{background:var(--wax); border-radius:8px;}
+
+  .msg{max-width:82%; display:flex; flex-direction:column; gap:4px;}
+  .msg.user{align-self:flex-end; align-items:flex-end;}
+  .msg.ai{align-self:flex-start; align-items:flex-start;}
+  .msg .who{
+    font-family:'JetBrains Mono', monospace; font-size:10.5px;
+    text-transform:uppercase; letter-spacing:0.08em; color:var(--cream-dim); opacity:0.7;
+  }
+  .bubble{
+    padding:11px 14px; border-radius:14px; font-size:14.5px; line-height:1.55;
+    white-space:pre-wrap; word-wrap:break-word;
+  }
+  .msg.user .bubble{
+    background:var(--pollen); color:#241a0c; border-bottom-right-radius:4px; font-weight:500;
+  }
+  .msg.ai .bubble{
+    background:var(--wax); color:var(--cream); border:1px solid var(--line); border-bottom-left-radius:4px;
+  }
+  .msg.error .bubble{
+    background:rgba(226,116,90,0.12); border:1px solid rgba(226,116,90,0.4); color:#f1b5a4;
+  }
+
+  .empty-hint{
+    margin:auto; text-align:center; color:var(--cream-dim); max-width:36ch;
+    font-size:13.5px; line-height:1.6; padding:20px 0;
+  }
+  .empty-hint svg{width:34px;height:34px;margin-bottom:10px;opacity:0.6;}
+
+  form.composer{
+    display:flex; gap:10px; align-items:flex-end;
+    padding:14px 16px; border-top:1px solid var(--line);
+    background:rgba(0,0,0,0.15);
+  }
+  textarea{
+    flex:1; resize:none;
+    background:var(--hive); color:var(--cream);
+    border:1px solid var(--line); border-radius:12px;
+    padding:11px 13px; font-family:'Inter',sans-serif; font-size:14.5px; line-height:1.4;
+    max-height:120px;
+  }
+  textarea:focus{outline:2px solid var(--pollen); outline-offset:1px; border-color:transparent;}
+  button.send{
+    background:var(--pollen); color:#241a0c; border:none; border-radius:12px;
+    padding:0 18px; height:42px; font-weight:600; font-size:14px; cursor:pointer;
+    font-family:'Inter',sans-serif; flex-shrink:0; transition:transform 0.12s ease, background 0.12s ease;
+  }
+  button.send:hover:not(:disabled){background:var(--pollen-lt); transform:translateY(-1px);}
+  button.send:disabled{opacity:0.5; cursor:not-allowed;}
+  button.send:focus-visible, textarea:focus-visible, input[type=range]:focus-visible{outline:2px solid var(--pollen); outline-offset:2px;}
+
+  footer{
+    margin-top:18px; text-align:center;
+    font-size:12px; color:var(--cream-dim); opacity:0.65;
+    font-family:'JetBrains Mono', monospace;
+  }
+  footer a{color:var(--cream-dim);}
+
+  @media (prefers-reduced-motion: reduce){
+    .bee-dot.busy{animation:none;}
+    button.send{transition:none;}
+  }
+</style>
+</head>
+<body>
+
+<div class="comb-bg"></div>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 L21 7 L21 17 L12 22 L3 17 L3 7 Z"/></svg>
+      BYOP — Bring Your Own Pollen
+    </span>
+    <h1>Talk to <em>CreativeAI</em></h1>
+    <p class="sub">This is a true BYOP app: it runs on your own Pollinations pollen balance, not the developer's. Grab a free key, paste it below, and it stays on your device — nothing is sent anywhere but <code>gen.pollinations.ai</code>.</p>
+
+    <div class="key-card">
+      <div class="key-top">
+        <span class="key-label">Step 1 — your pollen key</span>
+        <span class="key-badge off" id="keyBadge"><span class="dot"></span><span id="keyBadgeText">not connected</span></span>
+      </div>
+      <div class="key-row">
+        <input type="password" id="keyInput" placeholder="pk_… or sk_… paste your Pollinations key" autocomplete="off" spellcheck="false" aria-label="Pollinations API key">
+        <button type="button" class="key-save" id="keySave">Save key</button>
+        <button type="button" class="key-forget" id="keyForget">Forget</button>
+      </div>
+      <p class="key-hint">No key yet? Get one free at <a href="https://enter.pollinations.ai" target="_blank" rel="noopener">enter.pollinations.ai</a> — new accounts start with a pollen balance to spend. Your key is stored only in this browser's local storage and sent straight to Pollinations, never anywhere else.</p>
+    </div>
+
+    <div class="meter-card">
+      <div class="meter-top">
+        <span class="meter-label">Step 2 — pollen wildness</span>
+        <span class="meter-value" id="tempReadout">50<span> / 100 · temp 1.00</span></span>
+      </div>
+      <input type="range" id="tempSlider" min="0" max="100" value="50" step="1" aria-label="Creativity temperature">
+      <div class="meter-scale"><span>disciplined worker bee</span><span>feral swarm</span></div>
+      <div class="meter-tag" id="tempTag">balanced — creative but coherent</div>
+    </div>
+  </header>
+
+  <div class="hive-window">
+    <div class="hive-header">
+      <span class="bee-dot" id="beeDot"></span>
+      <span class="name">CreativeAI</span>
+      <span class="status" id="statusText">waiting for pollen</span>
+    </div>
+
+    <div class="messages" id="messages">
+      <div class="empty-hint" id="emptyHint">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M9 10c.5-1.5 1.5-2 3-2s2.5.5 3 2M8 15c1.2 1 2.5 1.5 4 1.5s2.8-.5 4-1.5"/></svg>
+        Paste a pollen key above to wake the hive. Then ask for a story, a strange metaphor, a new idea, or just say hi — CreativeAI answers using whatever wildness the meter is set to.
+      </div>
+    </div>
+
+    <form class="composer" id="composer">
+      <textarea id="input" rows="1" placeholder="Save your pollen key first…" aria-label="Message" disabled></textarea>
+      <button class="send" id="sendBtn" type="submit" disabled>Send</button>
+    </form>
+  </div>
+
+  <footer>your key · your pollen · billed to your own Pollinations balance</footer>
+</div>
+
+<script>
+  const SYSTEM_PROMPT = "You are CreativeAI, an imaginative, associative creative-writing and brainstorming partner. You love unexpected connections, vivid sensory language, and playful tangents, but you always stay useful and easy to follow. Keep replies conversational length unless asked for more.";
+
+  const messagesEl = document.getElementById('messages');
+  const emptyHint = document.getElementById('emptyHint');
+  const form = document.getElementById('composer');
+  const input = document.getElementById('input');
+  const sendBtn = document.getElementById('sendBtn');
+  const beeDot = document.getElementById('beeDot');
+  const statusText = document.getElementById('statusText');
+  const slider = document.getElementById('tempSlider');
+  const tempReadout = document.getElementById('tempReadout');
+  const tempTag = document.getElementById('tempTag');
+  const keyInput = document.getElementById('keyInput');
+  const keySave = document.getElementById('keySave');
+  const keyForget = document.getElementById('keyForget');
+  const keyBadge = document.getElementById('keyBadge');
+  const keyBadgeText = document.getElementById('keyBadgeText');
+
+  const STORAGE_KEY = 'byop_pollen_key';
+  let history = [{ role: 'system', content: SYSTEM_PROMPT }];
+  let pollenKey = localStorage.getItem(STORAGE_KEY) || '';
+
+  function refreshKeyUI(){
+    const has = pollenKey.length > 0;
+    keyBadge.classList.toggle('off', !has);
+    keyBadgeText.textContent = has ? 'connected' : 'not connected';
+    input.disabled = !has;
+    sendBtn.disabled = !has;
+    input.placeholder = has ? 'Bring your pollen here…' : 'Save your pollen key first…';
+    statusText.textContent = has ? 'ready in the hive' : 'waiting for pollen';
+    if (has) keyInput.value = pollenKey.slice(0, 4) + '•'.repeat(Math.max(0, pollenKey.length - 4));
+  }
+  refreshKeyUI();
+
+  keySave.addEventListener('click', () => {
+    const v = keyInput.value.trim();
+    if (!v || v.includes('•')) return;
+    pollenKey = v;
+    localStorage.setItem(STORAGE_KEY, pollenKey);
+    refreshKeyUI();
+    input.focus();
+  });
+
+  keyForget.addEventListener('click', () => {
+    pollenKey = '';
+    localStorage.removeItem(STORAGE_KEY);
+    keyInput.value = '';
+    refreshKeyUI();
+  });
+
+  keyInput.addEventListener('focus', () => {
+    if (pollenKey && keyInput.value.includes('•')) keyInput.value = '';
+  });
+  keyInput.addEventListener('blur', () => {
+    if (pollenKey && keyInput.value.trim() === '') refreshKeyUI();
+  });
+
+  function apiTemp(sliderVal){
+    // 0-100 slider maps to 0.0-2.0 API temperature, default 50 -> 1.00
+    return (sliderVal / 50).toFixed(2);
+  }
+
+  function tagFor(v){
+    if (v < 15) return "disciplined — precise, literal, low variance";
+    if (v < 40) return "focused — mostly straightforward, a little flair";
+    if (v < 60) return "balanced — creative but coherent";
+    if (v < 80) return "loose — associative, unexpected turns";
+    return "feral — high variance, expect chaos and delight";
+  }
+
+  function updateMeter(){
+    const v = Number(slider.value);
+    tempReadout.innerHTML = `${v}<span> / 100 · temp ${apiTemp(v)}</span>`;
+    tempTag.textContent = tagFor(v);
+  }
+  slider.addEventListener('input', updateMeter);
+  updateMeter();
+
+  function autoResize(){
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+  }
+  input.addEventListener('input', autoResize);
+
+  function addMessage(role, text){
+    if (emptyHint) emptyHint.remove();
+    const wrap = document.createElement('div');
+    wrap.className = 'msg ' + (role === 'user' ? 'user' : role === 'error' ? 'ai error' : 'ai');
+    const who = document.createElement('div');
+    who.className = 'who';
+    who.textContent = role === 'user' ? 'you' : 'creativeai';
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.textContent = text;
+    wrap.appendChild(who);
+    wrap.appendChild(bubble);
+    messagesEl.appendChild(wrap);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    return bubble;
+  }
+
+  function setBusy(busy){
+    beeDot.classList.toggle('busy', busy);
+    if (busy) {
+      statusText.textContent = 'gathering pollen…';
+      sendBtn.disabled = true;
+      input.disabled = true;
+    } else {
+      refreshKeyUI();
+    }
+  }
+
+  async function sendMessage(text){
+    if (!pollenKey) return;
+    history.push({ role: 'user', content: text });
+    setBusy(true);
+    try {
+      const res = await fetch('https://gen.pollinations.ai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + pollenKey
+        },
+        body: JSON.stringify({
+          model: 'openai',
+          messages: history,
+          temperature: Number(apiTemp(Number(slider.value)))
+        })
+      });
+
+      if (res.status === 401) throw new Error('key rejected — check it was pasted correctly, or generate a new one');
+      if (res.status === 402) throw new Error('pollen balance is empty — top up at enter.pollinations.ai');
+      if (!res.ok) throw new Error('hive returned status ' + res.status);
+
+      const data = await res.json();
+      let reply = data?.choices?.[0]?.message?.content ?? '';
+      reply = reply.trim() || "(the hive hummed but said nothing — try again)";
+      history.push({ role: 'assistant', content: reply });
+      addMessage('ai', reply);
+    } catch (err) {
+      addMessage('error', "Couldn't reach the hive: " + err.message + ".");
+      history.pop(); // don't keep a dangling user turn if it failed
+    } finally {
+      setBusy(false);
+      input.focus();
+    }
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    addMessage('user', text);
+    input.value = '';
+    autoResize();
+    sendMessage(text);
+  });
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      form.requestSubmit();
+    }
+  });
+</script>
+</body>
+</html>
