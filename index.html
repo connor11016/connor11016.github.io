@@ -294,15 +294,25 @@
 
     <div class="key-card">
       <div class="key-top">
-        <span class="key-label">Step 1 — your pollen key</span>
+        <span class="key-label">Step 1 — connect your pollen</span>
         <span class="key-badge off" id="keyBadge"><span class="dot"></span><span id="keyBadgeText">not connected</span></span>
       </div>
-      <div class="key-row">
-        <input type="password" id="keyInput" placeholder="pk_… or sk_… paste your Pollinations key" autocomplete="off" spellcheck="false" aria-label="Pollinations API key">
-        <button type="button" class="key-save" id="keySave">Save key</button>
-        <button type="button" class="key-forget" id="keyForget">Forget</button>
+
+      <div class="key-row" id="connectRow">
+        <button type="button" class="key-save" id="connectBtn">🌼 Connect with Pollinations</button>
+        <button type="button" class="key-forget" id="manualToggle">paste a key instead</button>
       </div>
-      <p class="key-hint">No key yet? Get one free at <a href="https://enter.pollinations.ai" target="_blank" rel="noopener">enter.pollinations.ai</a> — new accounts start with a pollen balance to spend. Your key is stored only in this browser's local storage and sent straight to Pollinations, never anywhere else.</p>
+
+      <div class="key-row" id="manualRow" style="display:none;">
+        <input type="password" id="keyInput" placeholder="sk_… or pk_… paste your Pollinations key" autocomplete="off" spellcheck="false" aria-label="Pollinations API key">
+        <button type="button" class="key-save" id="keySave">Save key</button>
+      </div>
+
+      <div class="key-row" id="connectedRow" style="display:none;">
+        <button type="button" class="key-forget" id="keyForget">Disconnect</button>
+      </div>
+
+      <p class="key-hint" id="keyHintText">Connecting opens Pollinations' consent screen and authorizes this app to spend from your own pollen balance — nothing is shared with anyone but Pollinations. No account yet? One's created automatically via GitHub sign-in on that screen.</p>
     </div>
 
     <div class="meter-card">
@@ -326,17 +336,17 @@
     <div class="messages" id="messages">
       <div class="empty-hint" id="emptyHint">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M9 10c.5-1.5 1.5-2 3-2s2.5.5 3 2M8 15c1.2 1 2.5 1.5 4 1.5s2.8-.5 4-1.5"/></svg>
-        Paste a pollen key above to wake the hive. Then ask for a story, a strange metaphor, a new idea, or just say hi — CreativeAI answers using whatever wildness the meter is set to.
+        Connect your pollen above to wake the hive. Then ask for a story, a strange metaphor, a new idea, or just say hi — CreativeAI answers using whatever wildness the meter is set to.
       </div>
     </div>
 
     <form class="composer" id="composer">
-      <textarea id="input" rows="1" placeholder="Save your pollen key first…" aria-label="Message" disabled></textarea>
+      <textarea id="input" rows="1" placeholder="Connect your pollen first…" aria-label="Message" disabled></textarea>
       <button class="send" id="sendBtn" type="submit" disabled>Send</button>
     </form>
   </div>
 
-  <footer>your key · your pollen · billed to your own Pollinations balance</footer>
+  <footer>your pollen · your budget · billed to your own Pollinations balance</footer>
 </div>
 
 <script>
@@ -357,28 +367,76 @@
   const keyForget = document.getElementById('keyForget');
   const keyBadge = document.getElementById('keyBadge');
   const keyBadgeText = document.getElementById('keyBadgeText');
+  const connectBtn = document.getElementById('connectBtn');
+  const manualToggle = document.getElementById('manualToggle');
+  const connectRow = document.getElementById('connectRow');
+  const manualRow = document.getElementById('manualRow');
+  const connectedRow = document.getElementById('connectedRow');
+  const keyHintText = document.getElementById('keyHintText');
 
+  const APP_CLIENT_ID = 'pk_aKKGywFjuA4wZQ08';
   const STORAGE_KEY = 'byop_pollen_key';
-  let history = [{ role: 'system', content: SYSTEM_PROMPT }];
+  const STORAGE_EXPIRES = 'byop_pollen_expires';
+  let chatHistory = [{ role: 'system', content: SYSTEM_PROMPT }];
   let pollenKey = localStorage.getItem(STORAGE_KEY) || '';
+
+  function redirectUri(){
+    return location.origin + location.pathname;
+  }
+
+  function randomToken(len){
+    const bytes = new Uint8Array(len);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, b => ('0' + b.toString(16)).slice(-2)).join('');
+  }
+
+  function base64url(buffer){
+    let str = '';
+    const bytes = new Uint8Array(buffer);
+    for (let i = 0; i < bytes.length; i++) str += String.fromCharCode(bytes[i]);
+    return btoa(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  async function pkceChallenge(verifier){
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+    return base64url(digest);
+  }
+
+  function expiresLabel(){
+    const ts = Number(localStorage.getItem(STORAGE_EXPIRES) || 0);
+    if (!ts) return '';
+    const days = Math.max(0, Math.round((ts - Date.now()) / 86400000));
+    return days > 0 ? ` · expires in ${days}d` : ' · expiring soon';
+  }
 
   function refreshKeyUI(){
     const has = pollenKey.length > 0;
     keyBadge.classList.toggle('off', !has);
-    keyBadgeText.textContent = has ? 'connected' : 'not connected';
+    keyBadgeText.textContent = has ? ('connected' + expiresLabel()) : 'not connected';
     input.disabled = !has;
     sendBtn.disabled = !has;
-    input.placeholder = has ? 'Bring your pollen here…' : 'Save your pollen key first…';
+    input.placeholder = has ? 'Bring your pollen here…' : 'Connect your pollen first…';
     statusText.textContent = has ? 'ready in the hive' : 'waiting for pollen';
-    if (has) keyInput.value = pollenKey.slice(0, 4) + '•'.repeat(Math.max(0, pollenKey.length - 4));
+    connectRow.style.display = has ? 'none' : 'flex';
+    manualRow.style.display = 'none';
+    connectedRow.style.display = has ? 'flex' : 'none';
+    keyHintText.textContent = has
+      ? 'Connected via your own Pollinations key. Disconnect anytime — you can also revoke access from your Pollinations dashboard.'
+      : "Connecting opens Pollinations' consent screen and authorizes this app to spend from your own pollen balance — nothing is shared with anyone but Pollinations. No account yet? One's created automatically via GitHub sign-in on that screen.";
   }
   refreshKeyUI();
 
+  manualToggle.addEventListener('click', () => {
+    manualRow.style.display = manualRow.style.display === 'none' ? 'flex' : 'none';
+  });
+
   keySave.addEventListener('click', () => {
     const v = keyInput.value.trim();
-    if (!v || v.includes('•')) return;
+    if (!v) return;
     pollenKey = v;
     localStorage.setItem(STORAGE_KEY, pollenKey);
+    localStorage.removeItem(STORAGE_EXPIRES);
+    keyInput.value = '';
     refreshKeyUI();
     input.focus();
   });
@@ -386,16 +444,80 @@
   keyForget.addEventListener('click', () => {
     pollenKey = '';
     localStorage.removeItem(STORAGE_KEY);
-    keyInput.value = '';
+    localStorage.removeItem(STORAGE_EXPIRES);
     refreshKeyUI();
   });
 
-  keyInput.addEventListener('focus', () => {
-    if (pollenKey && keyInput.value.includes('•')) keyInput.value = '';
+  connectBtn.addEventListener('click', async () => {
+    if (!window.crypto?.subtle) {
+      keyHintText.textContent = 'This browser context can\'t run the secure connect flow (needs https or localhost). Use "paste a key instead" below.';
+      manualRow.style.display = 'flex';
+      return;
+    }
+    const verifier = randomToken(48);
+    const state = randomToken(16);
+    sessionStorage.setItem('byop_pkce_verifier', verifier);
+    sessionStorage.setItem('byop_oauth_state', state);
+    const challenge = await pkceChallenge(verifier);
+    const params = new URLSearchParams({
+      response_type: 'code',
+      client_id: APP_CLIENT_ID,
+      redirect_uri: redirectUri(),
+      scope: 'usage',
+      state,
+      code_challenge: challenge,
+      code_challenge_method: 'S256'
+    });
+    location.href = 'https://enter.pollinations.ai/authorize?' + params.toString();
   });
-  keyInput.addEventListener('blur', () => {
-    if (pollenKey && keyInput.value.trim() === '') refreshKeyUI();
-  });
+
+  async function exchangeCode(code, verifier){
+    connectBtn.disabled = true;
+    keyHintText.textContent = 'Finishing connection with Pollinations…';
+    try {
+      const res = await fetch('https://enter.pollinations.ai/api/oauth/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          grant_type: 'authorization_code',
+          code,
+          client_id: APP_CLIENT_ID,
+          redirect_uri: redirectUri(),
+          code_verifier: verifier
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.access_token) throw new Error(data.error_description || data.error || 'token exchange failed');
+      pollenKey = data.access_token;
+      localStorage.setItem(STORAGE_KEY, pollenKey);
+      if (data.expires_in) localStorage.setItem(STORAGE_EXPIRES, String(Date.now() + data.expires_in * 1000));
+      refreshKeyUI();
+    } catch (err) {
+      keyHintText.textContent = "Couldn't finish connecting: " + err.message + '. Try again, or paste a key instead.';
+      manualRow.style.display = 'flex';
+    } finally {
+      connectBtn.disabled = false;
+    }
+  }
+
+  (function handleOAuthCallback(){
+    const qp = new URLSearchParams(location.search);
+    if (qp.has('code')) {
+      const code = qp.get('code');
+      const returnedState = qp.get('state');
+      const savedState = sessionStorage.getItem('byop_oauth_state');
+      const verifier = sessionStorage.getItem('byop_pkce_verifier');
+      history.replaceState({}, document.title, redirectUri());
+      if (verifier && returnedState && returnedState === savedState) {
+        exchangeCode(code, verifier);
+      } else {
+        keyHintText.textContent = "Connection response didn't match this session — try connecting again.";
+      }
+    } else if (qp.has('error')) {
+      history.replaceState({}, document.title, redirectUri());
+      keyHintText.textContent = 'Connection was declined or failed (' + qp.get('error') + '). Try again, or paste a key instead.';
+    }
+  })();
 
   function apiTemp(sliderVal){
     // 0-100 slider maps to 0.0-2.0 API temperature, default 50 -> 1.00
@@ -454,7 +576,7 @@
 
   async function sendMessage(text){
     if (!pollenKey) return;
-    history.push({ role: 'user', content: text });
+    chatHistory.push({ role: 'user', content: text });
     setBusy(true);
     try {
       const res = await fetch('https://gen.pollinations.ai/v1/chat/completions', {
@@ -465,7 +587,7 @@
         },
         body: JSON.stringify({
           model: 'openai',
-          messages: history,
+          messages: chatHistory,
           temperature: Number(apiTemp(Number(slider.value)))
         })
       });
@@ -477,11 +599,11 @@
       const data = await res.json();
       let reply = data?.choices?.[0]?.message?.content ?? '';
       reply = reply.trim() || "(the hive hummed but said nothing — try again)";
-      history.push({ role: 'assistant', content: reply });
+      chatHistory.push({ role: 'assistant', content: reply });
       addMessage('ai', reply);
     } catch (err) {
       addMessage('error', "Couldn't reach the hive: " + err.message + ".");
-      history.pop(); // don't keep a dangling user turn if it failed
+      chatHistory.pop(); // don't keep a dangling user turn if it failed
     } finally {
       setBusy(false);
       input.focus();
